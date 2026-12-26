@@ -1,0 +1,268 @@
+
+--- Run started: 2026-12-26T17:02:37.605Z ---
+Sandcastle Run
+  Agent: issue-50
+  Sandbox: seatbelt
+  Max iterations: 3
+  Branch: issue-50
+Iteration 1/3
+Setting up sandbox
+  npm install
+Setting up sandbox done (5.7s)
+Expanding shell expressions
+  git log --oneline -10 → ~160 tokens
+Expanding shell expressions done (0.1s)
+Agent started
+Bash(ls src/adapters test test/* openspec/changes/move-review-skills-into-ptal openspec/changes/move-review-skills-into-ptal/specs/*; grep -n host schema/*.json | head; cat openspec/changes/move-review-skills-into-ptal/tasks.md; git diff --stat)
+Bash(cat src/adapters/host.ts src/adapters/github.ts test/host-contract.ts test/host-contract-github.test.ts; wc -l test/github-recorded.ts test/github-adapter.test.ts; ls test/fixtures/github)
+Bash(cat openspec/changes/move-review-skills-into-ptal/specs/host-adapters/spec.md; grep -n -i -A3 "gitlab\|glab" openspec/changes/move-review-skills-into-ptal/design.md | head -120)
+Bash(cat test/github-recorded.ts | head -150; ls test/fixtures/github; grep -rn "githubAdapter\|gitlab\|glab" src --include=*.ts | grep -v "^src/adapters/github.ts")
+Prerequisites are in place (`src/adapters/host.ts` and the policy `host` field exist). Now reading the host selection code and the eligibility core before writing the GitLab adapter.
+Bash(sed -n 140,340p src/cli/host.ts; sed -n 630,670p src/cli/run.ts; grep -n "githubAdapter\|host" test/host-select.test.ts | head -30)
+Bash(grep -n "interface\|export type" -A12 src/core/decide/eligibility.ts | head -150; cat docs/eligibility.md | head -200)
+Bash(grep -n "conclusion\|status ===\|\.status\b\|HOST_COMMITTER\|required\b" src/core/decide/eligibility.ts | head -40; grep -rn "hostAdapterFor\|factsSource\|source: 'github'\|'github'" src/cli src/core | head -20)
+Bash(sed -n 440,500p src/core/decide/eligibility.ts; sed -n 210,235p src/core/decide/eligibility.ts; sed -n 985,1035p src/cli/run.ts; sed -n 120,145p src/core/decide/merge.ts; sed -n 125,140p src/cli/render.ts)
+Bash(grep -rn "Only GitHub\|no adapter\|has an adapter\|GitLab" docs README.md | head; sed -n 1,60p test/eligibility.test.ts; sed -n 225,245p test/host-select.test.ts; grep -n "author.type\|\.type\b" src/core/decide/eligibility.ts | head)
+Bash(sed -n 960,990p src/cli/run.ts; grep -n "pull/\|factsSource\|'github'" src/cli/*.ts src/core/decide/*.ts docs/*.md | head -20)
+I've mapped the GitHub adapter and the contract suite. Now writing `src/adapters/gitlab.ts`, starting by sharing the review-draft check between the two adapters.Now the GitLab adapter itself.Now the recorded GitLab responses and the fake `glab`.
+Bash(mkdir -p test/fixtures/gitlab && python3 - <<'EOF'
+import json
+H='c'*40; OLD='b'*40; BASE='a'*40; T='e'*40
+P='projects/acme%2Fwidgets'; M=P+'/merge_requests/9'
+WEB='https://gitlab.com/acme/widgets/-/merge_requests/9'
+def mr(iid,state,sha=H):
+  return {"id":1000+iid,"iid":iid,"project_id":42,"title":"Bump left-pad","state":state,
+   "source_branch":"deps/left-pad","target_branch":"main","sha":sha,
+   "author":{"id":7,"username":"renovate-bot","name":"Renovate","state":"active","bot":True},
+   "detailed_merge_status":"mergeable","merge_status":"can_be_merged",
+   "diff_refs":{"base_sha":BASE,"head_sha":sha,"start_sha":BASE},
+   "head_pipeline":{"id":77,"iid":12,"project_id":42,"sha":sha,"ref":"deps/left-pad","status":"success"},
+   "web_url":f"https://gitlab.com/acme/widgets/-/merge_requests/{iid}"}
+def pos(path,line,head=H,old=None):
+  return {"base_sha":BASE,"start_sha":BASE,"head_sha":head,"old_path":old or path,"new_path":path,"position_type":"text","old_line":None,"new_line":line}
+def note(id,user,body,at,path=None,line=None,head=H,resolved=False,typ="DiffNote",system=False):
+  n={"id":id,"type":typ if path else None,"body":body,"author":{"id":id%50,"username":user},"created_at":at,"system":system,"resolvable":bool(path) and not system,"noteable_type":"MergeRequest"}
+  if path: n["position"]=pos(path,line,head); n["resolved"]=resolved
+  return n
+discussions=[
+ {"id":"6a9c1750b37d513a43987b574953fceb50b03ce7","individual_note":False,"notes":[
+   note(301,"maria","This reads the config before it is loaded.","2026-12-20T10:00:00.000Z","src/app.ts",20),
+   note(302,"renovate-bot","It is loaded in main().","2026-12-20T11:00:00.000Z","src/app.ts",20),
+   note(303,"maria","Then main() should say so.","2026-12-21T09:00:00.000Z","src/app.ts",20)]},
+ {"id":"87805b7c09016a7058e91bdbe7b29d1f284a39e6","individual_note":True,"notes":[
+   note(304,"maria","Thanks for the bump.","2026-12-20T10:05:00.000Z")]},
+ {"id":"3c5f2a9e18b4d7c6a0f1e2d3c4b5a69788796a5b","individual_note":False,"notes":[
+   note(305,"maria","Use a const here.","2026-12-19T08:00:00.000Z","src/util.ts",4,head=OLD,resolved=True)]},
+ {"id":"0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e","individual_note":False,"notes":[
+   note(306,"sam","Why a second retry?","2026-12-22T14:00:00.000Z","src/retry.ts",8),
+   note(307,"sam","changed this line in version 2 of the diff","2026-12-22T15:00:00.000Z",system=True)]},
+]
+rest={
+ f"GET {M}":mr(9,"opened"),
+ f"GET {P}/merge_requests/1":mr(1,"merged"),
+ f"GET {P}/merge_requests/2":mr(2,"closed"),
+ f"GET {M}/commits":[{"id":H,"short_id":H[:8],"title":"Bump left-pad","author_name":"Renovate","author_email":"bot@renovateapp.com","committer_name":"Renovate","committer_email":"bot@renovateapp.com"}],
+ f"GET {P}/repository/commits/{H}/signature":{"signature_type":"SSH","verification_status":"verified","commit_source":"gitaly"},
+ f"GET {M}/diffs":[{"old_path":"package-lock.json","new_path":"package-lock.json","new_file":False,"renamed_file":False,"deleted_file":False},
+                   {"old_path":"src/old-name.ts","new_path":"src/app.ts","new_file":False,"renamed_file":True,"deleted_file":False}],
+ f"GET {P}/pipelines/77/jobs":[{"id":901,"name":"lint","stage":"test","status":"success","allow_failure":False},
+                               {"id":902,"name":"test","stage":"test","status":"success","allow_failure":False}],
+ f"GET {P}":{"id":42,"path_with_namespace":"acme/widgets","only_allow_merge_if_pipeline_succeeds":True},
+ f"GET {M}/approvals":{"approved":True,"approvals_required":1,"approvals_left":0,
+   "approved_by":[{"user":{"id":5,"username":"maria"}},{"user":{"id":6,"username":"gus"}}]},
+ f"GET {M}/approval_state":{"approval_rules_overwritten":False,"rules":[
+   {"id":1,"name":"All Members","rule_type":"any_approver","approvals_required":1,"approved":True},
+   {"id":2,"name":"Security","rule_type":"regular","approvals_required":1,"approved":True}]},
+ f"GET {P}/approvals":{"approvals_before_merge":0,"reset_approvals_on_push":True},
+ f"GET {P}/members/all/5":{"id":5,"username":"maria","access_level":40},
+ f"GET {P}/members/all/6":{"id":6,"username":"gus","access_level":20},
+ f"GET {P}/protected_branches/main":{"id":3,"name":"main"},
+ f"GET {P}/repository/branches/main":{"name":"main","commit":{"id":BASE}},
+ f"GET {M}/discussions":discussions,
+ f"GET {M}/draft_notes":[],
+ f"POST {M}/draft_notes":{"id":501,"author_id":5,"merge_request_id":1009},
+ f"POST {M}/draft_notes/bulk_publish":None,
+ f"POST {M}/discussions/6a9c1750b37d513a43987b574953fceb50b03ce7/notes":{"id":310,"body":"Fixed.","author":{"username":"renovate-bot"}},
+ f"PUT {M}/discussions/6a9c1750b37d513a43987b574953fceb50b03ce7":{"id":"6a9c1750b37d513a43987b574953fceb50b03ce7","notes":[
+   {**discussions[0]["notes"][0],"resolved":True},{**discussions[0]["notes"][1],"resolved":True},{**discussions[0]["notes"][2],"resolved":True}]},
+}
+after=discussions+[
+ {"id":"aa11bb22cc33dd44ee55ff66aa77bb88cc99dd00","individual_note":True,"notes":[note(401,"reviewer","Reviewed with two lenses.","2026-12-26T00:00:01.000Z")]},
+ {"id":"bb22cc33dd44ee55ff66aa77bb88cc99dd00ee11","individual_note":False,"notes":[note(402,"reviewer","This reads the config before it is loaded.","2026-12-26T00:00:01.000Z","src/app.ts",20)]},
+ {"id":"cc33dd44ee55ff66aa77bb88cc99dd00ee11ff22","individual_note":False,"notes":[note(403,"reviewer","The retry loop never stops when the server keeps failing.","2026-12-26T00:00:01.000Z","src/app.ts",41)]},
+]
+json.dump(rest,open('test/fixtures/gitlab/rest.json','w'),indent=2); open('test/fixtures/gitlab/rest.json','a').write('\n')
+json.dump(after,open('test/fixtures/gitlab/discussions-after-review.json','w'),indent=2); open('test/fixtures/gitlab/discussions-after-review.json','a').write('\n')
+EOF
+ls test/fixtures/gitlab)
+Bash(echo $TMPDIR; mkdir -p "$TMPDIR/gl-gen")
+I'll write the fixture JSON directly instead.Now the fake `glab` and the GitLab contract test.
+Bash(sed -n 280,330p src/core/decide/eligibility.ts; grep -n "export function evaluateEligibility" -A15 src/core/decide/eligibility.ts)
+Bash(sed -n 60,200p test/eligibility.test.ts; grep -n "githubFacts" test/eligibility.test.ts)
+Bash(npx vitest run test/host-contract-gitlab.test.ts 2>&1 | tail -40)
+Contract passes for GitLab. Moving the shared helpers out of the test file, then adding GitLab-specific unit tests for the mapping and the error paths.
+Bash(python3 -I - test/host-contract-gitlab.test.ts <<'PY'
+import sys,re
+p=sys.argv[1]; s=open(p).read()
+start=s.index('/**\n * Whether a request publishes')
+end=s.index('/**\n * A GitLab adapter that replays')
+s=s[:start]+s[end:]
+start=s.index('/**\n * The recordings after a review')
+end=s.index('export const gitlab: ContractSetup')
+s=s[:start]+s[end:]
+s=s.replace('export const gitlab: ContractSetup','const gitlab: ContractSetup')
+s=s.replace("import { discussionsAfterReview, gitlabRecordings, recordedGlab } from './gitlab-recorded.ts';",
+ "import { afterReview, gitlabRecordings, isPublished, recordedGlab } from './gitlab-recorded.ts';")
+s=s.replace("const MR = 'projects/acme%2Fwidgets/merge_requests/9';\n","")
+open(p,'w').write(s)
+PY
+cat >> test/gitlab-recorded.ts <<'EOF'
+
+const MR = 'projects/acme%2Fwidgets/merge_requests/9';
+
+/**
+ * Whether a request publishes something others can see. A draft note is
+ * private to its author until the one bulk publish posts the whole review,
+ * so creating or deleting one is not a write to the change.
+ * @param call The request.
+ * @param call.method Its HTTP method.
+ * @param call.path Its API path.
+ * @returns Whether it is a write.
+ */
+export const isPublished = ({ method, path }: { method: string; path: string }): boolean =>
+  method !== 'GET' && !/\/draft_notes(\/\d+)?$/.test(path);
+
+/**
+ * The recordings after a review is published: the discussions it opened
+ * follow the ones there before.
+ * @returns The recordings.
+ */
+export function afterReview(): Record<string, unknown> {
+  const rest = gitlabRecordings();
+  rest[`GET ${MR}/discussions`] = [...rest[`GET ${MR}/discussions`], ...discussionsAfterReview()];
+  return rest;
+}
+EOF
+npx vitest run test/host-contract-gitlab.test.ts 2>&1 | tail -4)
+I'll do it with the edit tools instead.
+Bash(npx vitest run test/gitlab-adapter.test.ts test/host-contract-gitlab.test.ts test/host-contract-github.test.ts test/github-adapter.test.ts 2>&1 | grep -v "^ *✓" | tail -50)
+Adapter tests all pass. Now wiring GitLab into host selection so `eligibility check --pr` can use it.
+Bash(sed -n 1,58p src/cli/host.ts | grep -n "HOST_UNSUPPORTED\|import"; grep -rn "HOST_UNSUPPORTED" src test docs | grep -v "^src/cli/host.ts:3[12]")
+Bash(sed -n 370,420p test/host-select.test.ts; grep -n "GITLAB =" -A3 test/host-select.test.ts)
+Bash(sed -n 330,368p test/host-select.test.ts; grep -n "GITLAB\b" test/host-select.test.ts | head -3; grep -n "^const GITLAB\|GITLAB: " test/host-select.test.ts)
+Bash(sed -n 185,196p test/host-select.test.ts; sed -n 1,15p src/cli/host.ts)
+Now the host-select tests.Now the facts source and fetch hint in `run.ts`, so GitLab facts aren't labeled `github`.
+Bash(cat > /dev/null; perl -0pi -e '
+s{        const host = h\n          \.host\(o\.target \?\? round\?\.binding\.target\.ref \?\? h\.target\(undefined\)\)\n          \.eligibilityFacts\(\{ repo: need\(o, .repo.\), key: o\.pr \}\);}{        const adapter = h.host(o.target ?? round?.binding.target.ref ?? h.target(undefined));\n        const host = adapter.eligibilityFacts({ repo: need(o, \x27repo\x27), key: o.pr });};
+s{Fetch the pull request first: git fetch origin pull/\$\{o\.pr\}/head}{Fetch the change first: git fetch origin \$\{adapter.kind === \x27gitlab\x27 ? `merge-requests/\$\{o.pr\}/head` : `pull/\$\{o.pr\}/head`\}};
+s{          source: .github.,\n          localTarget}{          source: adapter.kind,\n          localTarget};
+s{only fetched facts are "github"\.}{only fetched facts are the host\x27s kind,\n        // "github" or "gitlab".};
+s{fresh from GitHub plus the}{fresh from the code host plus the};
+s{read facts from GitHub, or}{read facts from the code host, or};
+' src/cli/run.ts && git diff src/cli/run.ts)
+Using Edit for these instead.
+Bash(grep -rn "Fetch the pull request\|read facts from GitHub" test src docs; sed -n 1,20p src/core/decide/merge.ts | grep -n import; grep -n "^import" src/cli/render.ts)
+Bash(grep -n "^import\|^} from" src/core/decide/eligibility.ts; grep -n "export \* from\|decide/eligibility" src/index.ts src/core/index.ts 2>/dev/null | head)
+Bash(sed -n 286,292p src/core/decide/eligibility.ts; sed -n 128,136p src/core/decide/merge.ts)
+Bash(cat src/core/one-of.ts | head -20; sed -n 815,835p test/eligibility.test.ts)
+Adding the spec's "Eligibility on GitLab" scenario as a test: a failed pipeline blocks and names the failed job.
+Bash(cat >> test/eligibility.test.ts <<'EOF'
+
+test('on GitLab, a failed pipeline blocks and names the failed job', () => {
+  const { state, facts, head } = eligibleCase();
+  const rest = gitlabRecordings();
+  const mr = rest['GET projects/acme%2Fwidgets/merge_requests/9'];
+  mr.sha = head;
+  mr.head_pipeline = { ...mr.head_pipeline, sha: head, status: 'failed' };
+  rest['GET projects/acme%2Fwidgets/pipelines/77/jobs'] = [
+    { name: 'lint', status: 'success', allow_failure: false },
+    { name: 'unit tests', status: 'failed', allow_failure: false },
+  ];
+  const { glab } = recordedGlab(rest);
+  const lab = gitlabAdapter({ glab }).eligibilityFacts(REF);
+  const decision = evaluateEligibility({
+    state,
+    facts: { ...facts, checks: lab.checks, source: 'gitlab' },
+  });
+  assert.equal(decision.outcome, BLOCKED);
+  assert.deepEqual(
+    decision.reasons.map((r) => [r.code, r.message]),
+    [
+      ['check-not-green', 'required check pipeline is completed/failure'],
+      ['check-failed', 'check unit tests ended failure'],
+      ['check-failed', 'check pipeline ended failure'],
+    ]
+  );
+  assert.equal(decision.provenance.factsSource, 'gitlab');
+});
+EOF)
+Bash(tail -5 test/eligibility.test.ts)
+Bash(npm run typecheck 2>&1 | tail -20; npm run lint 2>&1 | tail -30; npx prettier --write src/adapters src/cli src/core test >/dev/null; npm run format:check 2>&1 | tail -5)
+Fixing the lint findings.
+Bash(npx eslint --fix src/adapters test 2>&1 | grep -v Browserslist | tail -20; sed -n 270,285p src/adapters/gitlab.ts; sed -n 395,400p src/adapters/gitlab.ts; sed -n 60,68p test/host-contract-gitlab.test.ts; sed -n 290,300p test/gitlab-adapter.test.ts)
+Bash(npx prettier --write src test >/dev/null; npm run lint 2>&1 | grep -v Browserslist | tail -8 && npm run typecheck 2>&1 | tail -3 && npm test 2>&1 | tail -15)
+All checks pass (238 tests). Now the docs: the GitLab mapping in `docs/eligibility.md`.
+Bash(grep -n -i "adapter\|github\|refused\|gitlab" docs/policy.md | sed -n 1,40p; ls docs)
+Bash(sed -n 92,105p docs/policy.md; grep -n -i "github\|gitlab\|--pr" docs/cli.md | head -20)
+Now updating `docs/eligibility.md`.
+Bash(sed -i '' 's/^- \[ \] 4\.1 /- [x] 4.1 /; s/^- \[ \] 4\.2 /- [x] 4.2 /' openspec/changes/move-review-skills-into-ptal/tasks.md && grep -n "4\.[12]" openspec/changes/move-review-skills-into-ptal/tasks.md | cut -c1-40; npx prettier --write docs openspec >/dev/null; npm run format:check 2>&1 | tail -2; git status --short)
+Bash(npx prettier --write docs/eligibility.md)
+Bash(npm run format:check 2>&1 | tail -2)
+Bash(git status --short)
+All checks passed after the last code change, and only docs and formatting have changed since. Committing in two parts, leaving out `package-lock.json`, which was already modified before I started.
+Bash(git add src/adapters/gitlab.ts src/adapters/host.ts src/adapters/github.ts test/fixtures/gitlab test/gitlab-adapter.test.ts test/gitlab-recorded.ts test/host-contract-gitlab.test.ts && git commit -q -F - <<'EOF'
+Add the GitLab host adapter through glab api
+
+changeState and eligibilityFacts map merge requests, pipelines and
+approval rules to the harness's facts. listThreads, reply, resolve and
+submitReview work on merge request discussions; a review is drafted as
+draft notes and published once, and is refused while the user has
+unpublished drafts. The shared host contract runs against GitLab with
+recorded responses. The review draft check moves to host.ts so both
+adapters share it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+EOF
+git add src/cli src/core test/eligibility.test.ts test/host-select.test.ts docs/eligibility.md openspec/changes/move-review-skills-into-ptal/tasks.md && git commit -q -F - <<'EOF'
+Choose the GitLab adapter for GitLab hosts and document its mapping
+
+hostAdapterFor returns the GitLab adapter once glab checks out, for
+gitlab.com or the self-hosted instance chosen. Facts fetched from GitLab
+are labeled gitlab, and count as fetched, not simulated. docs/eligibility.md
+maps each GitLab fact. Ticks tasks 4.1 and 4.2.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+EOF
+git log --oneline -3; git status --short)
+Heredocs aren't allowed in this sandbox, so I'll use `-m` arguments.
+Bash(git reset -q src/cli src/core test/eligibility.test.ts test/host-select.test.ts docs/eligibility.md openspec/changes/move-review-skills-into-ptal/tasks.md && git commit -q -m "Add the GitLab host adapter through glab api" -m "changeState and eligibilityFacts map merge requests, pipelines and approval rules to the harness's facts. listThreads, reply, resolve and submitReview work on merge request discussions; a review is drafted as draft notes and published once, and is refused while the user has unpublished drafts. The shared host contract runs against GitLab with recorded responses. The review draft check moves to host.ts so both adapters share it." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git add src/cli src/core test/eligibility.test.ts test/host-select.test.ts docs/eligibility.md openspec/changes/move-review-skills-into-ptal/tasks.md && git commit -q -m "Choose the GitLab adapter for GitLab hosts and document its mapping" -m "hostAdapterFor returns the GitLab adapter once glab checks out, for gitlab.com or the self-hosted instance chosen. Facts fetched from GitLab are labeled gitlab, and count as fetched, not simulated. docs/eligibility.md maps each GitLab fact. Ticks tasks 4.1 and 4.2." -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" && git log --oneline -3 && git status --short)
+I've implemented issue #50: GitLab now has a host adapter, and the full contract suite passes for it as well as for GitHub. Tasks 4.1 and 4.2 are ticked. Before each commit I ran `npm test` (238 tests), `typecheck`, `lint` and `format:check`, and all passed. It's in two commits on `issue-50`. I didn't commit `package-lock.json`, which was already modified when I started.
+
+**What was built**
+- **The adapter** (`src/adapters/gitlab.ts`): every call goes through `glab api`, and request bodies go in as JSON on standard input. It covers merge request state, eligibility facts, discussions, replies, resolving and posting a review.
+- **Mapping pipelines and approval rules**: this is documented in a new GitLab section of `docs/eligibility.md`.
+  - Each pipeline job becomes a check result, and the pipeline as a whole becomes one more, named `pipeline`. That one is required when the project only allows merging after the pipeline succeeds.
+  - Required approvals are the sum of all approval rules, so it never asks for fewer than GitLab does.
+- **Tests**: `test/host-contract-gitlab.test.ts` runs the shared contract against recorded GitLab responses, and fails naming `approvals.required` when that field is removed. `test/gitlab-adapter.test.ts` covers the mapping and the error paths. A new test in `test/eligibility.test.ts` checks the spec's scenario: a failed pipeline gives `blocked` and names the failed job. I wrote the recorded responses by hand from GitLab's documented formats; none were captured from a live server.
+- **Wiring into the CLI**: GitLab used to be refused. Now `eligibility check --pr` uses the GitLab adapter once `glab` is installed and signed in, on gitlab.com or a self-hosted instance. The GitLab refusal tests in `test/host-select.test.ts` were changed to match. The CLI test uses a command name that can't exist, so it never runs a real `glab`.
+
+**Decisions to review**
+- **Facts source label**: facts fetched from GitLab are labeled `gitlab` rather than `github`. To keep them from being treated as simulated, I added a small `isFetchedSource` check in `src/core` (no adapter import, no new dependency). GitHub output is unchanged, but it's a new value in the JSON output, so please confirm that's fine.
+- **Where GitLab gives less, the fact never helps a merge**:
+  - GitLab lists commit authors by name and email, not by account. So a rule that requires verified commits never matches on GitLab.
+  - Approvals count only if the project resets them on every push. Otherwise there's no way to tell they were given for the current head.
+  - A pipeline run on a different commit, such as a merged-results pipeline, doesn't count for the head.
+- **How a review is posted**: each comment is saved as a draft note, then all are published in one call. Only that publish call counts as the review's single write in the contract tests. If the user already has unpublished drafts on the merge request, it refuses, because publishing would send theirs out too. If saving a draft fails, it deletes the drafts it made.
+- **Multi-line comments**: a comment that covers several lines is anchored at its last line only.
+
+**Not done**
+- `gc` still checks merge request state through GitHub only, because a stored review doesn't record which host it came from. So the spec's "gc on a GitLab repository" scenario doesn't work yet. It needs a follow-up.
+
+<promise>COMPLETE</promise>
+Agent stopped
+Capturing session
+Collecting commits
+Collecting commits done (0.0s)
+Agent signaled completion after 1 iteration(s).
+Run complete: agent finished after 1 iteration(s).
+Context window: 159k
