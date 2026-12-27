@@ -28,11 +28,11 @@ Bash(echo $TMPDIR; mkdir -p "$TMPDIR/gl-gen")
 I'll write the fixture JSON directly instead.Now the fake `glab` and the GitLab contract test.
 ```
 
-## Exact output with one line of setup
+## Results, failures and totals with one line of setup
 
 castlewatch works with no setup, because every Sandcastle repository already has its run logs. A plain log does not mark where a tool call ends, though, and the agent's messages arrive in it as chunks with no line break between them, so castlewatch has to infer both. It counts parentheses, skipping quoted text and heredoc bodies in shell commands, and it splits text where one sentence ends and a capital letter starts the next. On the logs it was tested against, that finds every tool call, but it is a guess.
 
-For exact output, pass the `logging` option that `withEvents` returns to Sandcastle's `run`:
+The log also records only what the agent ran, not what happened. It has no exit codes, no output, and no Read, Write or Edit calls, because Sandcastle reports only Bash, WebSearch, WebFetch, Agent and Skill calls. For exact output, failed calls and session totals, pass the `logging` option that `withEvents` returns to Sandcastle's `run`:
 
 ```ts
 import { run } from '@ai-hero/sandcastle';
@@ -46,7 +46,13 @@ await run({
 
 Sandcastle still writes the run log to that path. `withEvents` also records each of the agent's text chunks and tool calls, through Sandcastle's `onAgentStreamEvent`, as one JSON line in an events file beside the log: `.sandcastle/logs/issue-42.events.jsonl`. castlewatch takes the run, its iterations and Sandcastle's phases from the log, and the agent's output from the events file whenever that file has events for the stretch it is printing. Runs from before you added `withEvents` still print from the log.
 
-`withEvents` takes a second argument for your own `onAgentStreamEvent` handler, which it calls first, and for Sandcastle's `verbose` setting. It leaves out Sandcastle's raw events, because they repeat the agent command's whole JSON output, which castlewatch does not show.
+`withEvents` also reads the agent command's own output, which Sandcastle passes on as raw events, for Claude Code and Codex. From it, castlewatch shows each call Sandcastle leaves out, such as an Edit or a Write, and marks each failed call in red with its exit code and the first lines of its output. When a refused call never ran, it says so. When the agent's session ends, a summary line gives its tool calls, failures, time, tokens and, for Claude Code, cost.
+
+![castlewatch printing a Claude Code session with withEvents: a refused command, a failed check with its exit code and output, a Write call, and the session's totals](docs/results.svg)
+
+The events file never holds the raw output itself, which repeats the session's whole context, host paths included, and every byte a command printed. It gets each call's outcome, at most three lines of a failed call's output, and each session's totals. Neither agent publishes its output format as a contract, so a line castlewatch doesn't recognize is skipped, and the run still prints from Sandcastle's events and the log. Other agents, such as Cursor and Copilot, print as before, without results.
+
+`withEvents` takes a second argument for your own `onAgentStreamEvent` handler, which it calls first with every event, and for Sandcastle's `verbose` setting.
 
 ## Usage
 
@@ -76,7 +82,7 @@ npm run typecheck
 npm run format:check
 ```
 
-`npm run test:all` also builds the package and smoke-tests the packed tarball. After a change to the output, `npm run example` redraws the picture in this README from the same run log.
+`npm run test:all` also builds the package and smoke-tests the packed tarball. After a change to the output, `npm run example` redraws the pictures in this README from the run logs in `test/fixtures/`.
 
 ## License
 

@@ -1,4 +1,5 @@
-import type { ToolCallEvent, WatchEvent } from './model.ts';
+import { unwrapShell } from './adapters/agents.ts';
+import type { SessionEvent, ToolCallEvent, ToolResultEvent, WatchEvent } from './model.ts';
 
 /**
  * A style name that `node:util` `styleText` accepts, or several of them.
@@ -62,17 +63,68 @@ function fit(text: string, room: number): string {
 }
 
 /**
+ * A duration as a person would say it: `850ms`, `21s` or `3m 12s`.
+ * @param ms The duration in milliseconds.
+ * @returns The duration.
+ */
+export function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  return seconds % 60 === 0 ? `${minutes}m` : `${minutes}m ${seconds % 60}s`;
+}
+
+/**
+ * A token count, shortened: `950`, `3.4k` or `1.2M`.
+ * @param count The count.
+ * @returns The count.
+ */
+export function formatTokens(count: number): string {
+  if (count < 1000) return String(count);
+  if (count < 1_000_000) return `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`;
+  return `${(count / 1_000_000).toFixed(1)}M`;
+}
+
+/**
+ * A session's totals as one line: calls, failures, time, tokens and cost, each
+ * when the agent reported it.
+ * @param event The session.
+ * @returns The parts of the line, with the failure count apart so it can be
+ *   styled on its own.
+ */
+export function sessionParts(event: SessionEvent): { calls: string; failed: string; rest: string } {
+  const calls = `${event.calls} tool call${event.calls === 1 ? '' : 's'}`;
+  const failed = event.failed > 0 ? `${event.failed} failed` : '';
+  const rest: string[] = [];
+  if (event.durationMs !== undefined) rest.push(formatDuration(event.durationMs));
+  if (event.inputTokens !== undefined || event.outputTokens !== undefined) {
+    const input = event.inputTokens === undefined ? '?' : formatTokens(event.inputTokens);
+    const output = event.outputTokens === undefined ? '?' : formatTokens(event.outputTokens);
+    rest.push(`${input} tokens in, ${output} out`);
+  }
+  if (event.costUsd !== undefined) {
+    rest.push(event.costUsd < 0.01 ? 'under $0.01' : `$${event.costUsd.toFixed(2)}`);
+  }
+  return { calls, failed, rest: rest.map((part) => ` · ${part}`).join('') };
+}
+
+/**
  * The subject of a `git commit -m` in a tool call, from a quoted message or the
  * first line of a heredoc.
  * @param commandArguments The tool call's arguments.
  * @returns The subject, or undefined when the call makes no commit.
  */
 export function commitSubject(commandArguments: string): string | undefined {
-  const heredoc = /git commit\b[^\n]*?-m\s+"\$\(cat <<-?\s*'?(\w+)'?\s*\n([^\n]*)/.exec(
+  // `git -c <name>=<value> commit` is still a commit.
+  const git = String.raw`git(?:\s+-c\s+\S+)*\s+commit\b`;
+  const heredoc = new RegExp(
+    String.raw`${git}[^\n]*?-m\s+"\$\(cat <<-?\s*'?(\w+)'?\s*\n([^\n]*)`
+  ).exec(commandArguments);
+  if (heredoc) return heredoc[2]?.trim() || undefined;
+  const quoted = new RegExp(String.raw`${git}[^\n]*?-m\s+(["'])([^\n]+?)(?:\1|\n|$)`).exec(
     commandArguments
   );
-  if (heredoc) return heredoc[2]?.trim() || undefined;
-  const quoted = /git commit\b[^\n]*?-m\s+(["'])([^\n]+?)(?:\1|\n|$)/.exec(commandArguments);
   return quoted?.[2]?.trim() || undefined;
 }
 
@@ -88,6 +140,9 @@ export function createFormatter(options: FormatterOptions): Formatter {
   const width = (): number => (typeof options.width === 'number' ? options.width : options.width());
   const gutterWidth = options.gutter ? GUTTER : 0;
   let last: Block = 'none';
+  // The call printed last, so that a failed result right after it need not
+  // repeat the command.
+  let lastCall: { name: string; target: string } | undefined;
 
   const gutter = (isFirst: boolean, at: Date | undefined): string => {
     if (!options.gutter) return '';
@@ -119,16 +174,51 @@ export function createFormatter(options: FormatterOptions): Formatter {
       .replaceAll(/`([^`]+)`/g, (_, code: string) => style('cyan', code));
 
   const toolCall = (event: ToolCallEvent): string[] => {
-    const lines = event.args.split('\n');
+    // Sandcastle passes Codex's commands on as Codex reports them, wrapped in
+    // the shell that runs them.
+    const shown = event.name === 'Bash' ? unwrapShell(event.args) : event.args;
+    const lines = shown.split('\n');
     const extra = lines.length - 1;
     const more = extra > 0 ? ` (+${extra} line${extra === 1 ? '' : 's'})` : '';
     const room = width() - gutterWidth - event.name.length - 1 - more.length;
     let summary = `${style('yellow', event.name)} ${style('dim', fit(lines[0]?.trim() ?? '', room))}`;
     if (more) summary += style('dim', more);
-    const subject = commitSubject(event.args);
+    const subject = commitSubject(shown);
     const out = [summary];
     if (subject) out.push(`  ${style('green', 'commit')} ${subject}`);
-    return block('call', out, event.at);
+    const printed = block('call', out, event.at);
+    lastCall = { name: event.name, target: lines[0]?.trim() ?? '' };
+    return printed;
+  };
+
+  const toolResult = (event: ToolResultEvent): string[] => {
+    const call = lastCall;
+    lastCall = undefined;
+    if (event.isOk) return [];
+    let label = 'failed';
+    if (event.isRefused) label = 'refused';
+    else if (event.exitCode !== undefined) label = `exit ${event.exitCode}`;
+    const isAfterCall = call?.name === event.name && call.target === event.target.trim();
+    const room = width() - gutterWidth - 4;
+    const output = (event.output ?? '').split('\n').filter((line) => line !== '');
+    let first = `  ${style('red', `✘ ${label}`)}`;
+    if (isAfterCall) {
+      const head = output.shift();
+      if (head) first += ` ${style('dim', fit(head, room - label.length - 1))}`;
+    } else {
+      const targetRoom = room - label.length - event.name.length - 2;
+      first += ` ${style('yellow', event.name)} ${style('dim', fit(event.target, targetRoom))}`;
+    }
+    const lines = [first, ...output.map((line) => `    ${style('dim', fit(line, room))}`)];
+    return block('call', lines, event.at);
+  };
+
+  const session = (event: SessionEvent): string[] => {
+    const { calls, failed, rest } = sessionParts(event);
+    const counts = failed
+      ? `${style('dim', `· ${calls}, `)}${style('red', failed)}`
+      : style('dim', `· ${calls}`);
+    return block('phase', [counts + style('dim', rest)], event.at);
   };
 
   const text = (line: string, at: Date | undefined): string[] => {
@@ -159,6 +249,8 @@ export function createFormatter(options: FormatterOptions): Formatter {
   };
 
   const format = (event: WatchEvent): string[] => {
+    if (event.kind === 'toolResult') return toolResult(event);
+    if (event.kind !== 'toolCall') lastCall = undefined;
     switch (event.kind) {
       case 'run': {
         const when = event.startedAt ? event.startedAt.toLocaleString() : event.label;
@@ -181,6 +273,9 @@ export function createFormatter(options: FormatterOptions): Formatter {
       }
       case 'text': {
         return text(event.text, event.at);
+      }
+      case 'session': {
+        return session(event);
       }
     }
   };

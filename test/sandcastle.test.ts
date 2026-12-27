@@ -96,3 +96,69 @@ test('castlewatch reads back what withEvents recorded', () => {
     { kind: 'toolCall', name: 'Bash', args: 'ls', at },
   ]);
 });
+
+test("an agent's raw output is recorded as tool results and session totals, never as it came", () => {
+  const log = path.join(current.directory, 'issue-7.log');
+  const logging = withEvents(log);
+  const raw = (line: object, ms: number): void => {
+    logging.onAgentStreamEvent({
+      type: 'raw',
+      line: JSON.stringify(line),
+      iteration: 1,
+      timestamp: new Date(at.getTime() + ms),
+    });
+  };
+  raw({ type: 'system', subtype: 'init', cwd: '/work/repo', tools: ['Bash'] }, 0);
+  raw(
+    {
+      type: 'assistant',
+      message: {
+        content: [
+          { type: 'tool_use', id: 't1', name: 'Edit', input: { file_path: '/work/repo/a.ts' } },
+        ],
+      },
+    },
+    100
+  );
+  raw(
+    {
+      type: 'user',
+      message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'Updated a.ts' }] },
+    },
+    350
+  );
+  raw(
+    {
+      type: 'result',
+      duration_ms: 900,
+      total_cost_usd: 0.5,
+      usage: { input_tokens: 10, output_tokens: 2 },
+    },
+    900
+  );
+  const text = readFileSync(path.join(current.directory, 'issue-7.events.jsonl'), 'utf8');
+  expect(text).not.toContain('/work/repo');
+  expect(text).not.toContain('Updated a.ts');
+  expect(
+    text
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as { type: string })
+  ).toEqual([
+    expect.objectContaining({ type: 'toolCall', name: 'Edit', formattedArgs: 'a.ts' }),
+    expect.objectContaining({
+      type: 'toolResult',
+      name: 'Edit',
+      target: 'a.ts',
+      isOk: true,
+      durationMs: 250,
+    }),
+    expect.objectContaining({
+      type: 'session',
+      calls: 1,
+      failed: 0,
+      durationMs: 900,
+      costUsd: 0.5,
+    }),
+  ]);
+});

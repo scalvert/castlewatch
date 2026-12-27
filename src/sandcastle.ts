@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { createRawReader } from './adapters/agents.ts';
 import { eventsPathFor } from './source.ts';
 
 /**
@@ -59,9 +60,13 @@ export interface WithEventsOptions {
  * The events file is the log's path with `.log` replaced by `.events.jsonl`,
  * one JSON object per line. This function creates it at once, before the run
  * starts, so castlewatch knows to wait for its events from the run's first
- * line. Raw events are left out: they repeat the agent command's whole JSON
- * output, which castlewatch does not show and which would make the file many
- * times larger than the log.
+ * line.
+ *
+ * Raw events are the agent command's own JSON output. They are not written as
+ * they come, because they repeat the session's whole context, host paths
+ * included, and every byte a command printed. For Claude Code and Codex, the
+ * file gets only how each tool call ended, with the start of a failed call's
+ * output, and each session's totals.
  * @example
  * await run({ ..., logging: withEvents('.sandcastle/logs/issue-42.log') });
  * @param logPath Where Sandcastle writes the run log.
@@ -70,6 +75,7 @@ export interface WithEventsOptions {
  */
 export function withEvents(logPath: string, options: WithEventsOptions = {}): FileLoggingOption {
   const eventsPath = eventsPathFor(logPath);
+  const reader = createRawReader();
   mkdirSync(path.dirname(eventsPath), { recursive: true });
   appendFileSync(eventsPath, '');
   return {
@@ -78,8 +84,16 @@ export function withEvents(logPath: string, options: WithEventsOptions = {}): Fi
     ...(options.verbose !== undefined && { verbose: options.verbose }),
     onAgentStreamEvent: (event) => {
       options.onAgentStreamEvent?.(event);
-      if (event.type === 'raw') return;
-      appendFileSync(eventsPath, `${JSON.stringify(event)}\n`);
+      if (event.type !== 'raw') {
+        appendFileSync(eventsPath, `${JSON.stringify(event)}\n`);
+        return;
+      }
+      const { iteration, timestamp } = event;
+      const records = reader.line(event.line, timestamp);
+      const lines = records.map(
+        (record) => `${JSON.stringify({ ...record, iteration, timestamp })}\n`
+      );
+      if (lines.length > 0) appendFileSync(eventsPath, lines.join(''));
     },
   };
 }
