@@ -4,7 +4,14 @@
  * formatter turns these into lines for the terminal.
  */
 export type WatchEvent =
-  RunEvent | IterationEvent | PhaseEvent | DetailEvent | TextEvent | ToolCallEvent;
+  | RunEvent
+  | IterationEvent
+  | PhaseEvent
+  | DetailEvent
+  | TextEvent
+  | ToolCallEvent
+  | ToolResultEvent
+  | SessionEvent;
 
 /**
  * A run began: Sandcastle's `--- Run started: <time> ---` delimiter.
@@ -76,15 +83,72 @@ export interface ToolCallEvent {
 }
 
 /**
+ * How a tool call ended. Only the events file has these, read from the agent
+ * command's own output, because the run log records calls but not results.
+ */
+export interface ToolResultEvent {
+  readonly kind: 'toolResult';
+  /**
+   * The tool, such as `Bash`.
+   */
+  readonly name: string;
+  /**
+   * What the call ran or read, such as the command or the file path.
+   */
+  readonly target: string;
+  /**
+   * Whether the call succeeded.
+   */
+  readonly isOk: boolean;
+  /**
+   * The command's exit code, when the agent reports one.
+   */
+  readonly exitCode?: number | undefined;
+  /**
+   * Whether the agent's permission rules refused the call, so it never ran.
+   */
+  readonly isRefused?: boolean | undefined;
+  /**
+   * The start of a failed call's output. Successful calls keep none.
+   */
+  readonly output?: string | undefined;
+  /**
+   * How long the call took, from when the call arrived to when its result did.
+   */
+  readonly durationMs?: number | undefined;
+  readonly at?: Date | undefined;
+}
+
+/**
+ * The totals of one agent session, which is one iteration of a run.
+ */
+export interface SessionEvent {
+  readonly kind: 'session';
+  readonly calls: number;
+  readonly failed: number;
+  readonly durationMs?: number | undefined;
+  /**
+   * Input tokens, counting cached ones.
+   */
+  readonly inputTokens?: number | undefined;
+  readonly outputTokens?: number | undefined;
+  /**
+   * What the session cost, for agents that report it.
+   */
+  readonly costUsd?: number | undefined;
+  readonly at?: Date | undefined;
+}
+
+/**
  * The agent's own output: what the events file records and the log mixes in.
  */
-export type AgentEvent = TextEvent | ToolCallEvent;
+export type AgentEvent = TextEvent | ToolCallEvent | ToolResultEvent | SessionEvent;
 
 /**
  * Whether an event is the agent's own output rather than Sandcastle's.
  * @param event Any event.
- * @returns True for text and tool calls.
+ * @returns True for text, tool calls, their results and session totals.
  */
 export function isAgentEvent(event: WatchEvent): event is AgentEvent {
-  return event.kind === 'text' || event.kind === 'toolCall';
+  return ['text', 'toolCall', 'toolResult', 'session'].includes(event.kind);
 }

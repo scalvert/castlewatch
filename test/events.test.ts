@@ -49,6 +49,42 @@ describe('reading an events file', () => {
     });
   });
 
+  test('a tool result and session totals that withEvents recorded read back', () => {
+    const timestamp = '2026-12-27T18:00:00.000Z';
+    expect(
+      parseStreamEvent(
+        JSON.stringify({
+          type: 'toolResult',
+          name: 'Bash',
+          target: 'sh check.sh',
+          isOk: false,
+          exitCode: 1,
+          iteration: 1,
+          timestamp,
+        })
+      )
+    ).toEqual({
+      type: 'toolResult',
+      name: 'Bash',
+      target: 'sh check.sh',
+      isOk: false,
+      exitCode: 1,
+      iteration: 1,
+      timestamp: new Date(timestamp),
+    });
+    expect(
+      parseStreamEvent(
+        JSON.stringify({ type: 'session', calls: 2, failed: 0, iteration: 1, timestamp })
+      )
+    ).toEqual({
+      type: 'session',
+      calls: 2,
+      failed: 0,
+      iteration: 1,
+      timestamp: new Date(timestamp),
+    });
+  });
+
   test('a line that is not an event reads as nothing', () => {
     expect(parseStreamEvent('Agent started')).toBeUndefined();
     expect(parseStreamEvent('{"type":"text"}')).toBeUndefined();

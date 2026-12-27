@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="774" height="577" viewBox="0 0 774 577">
+  <rect width="774" height="577" rx="8" fill="#0d1117"/>
+  <circle cx="20" cy="16" r="6" fill="#ff5f57"/>
+  <circle cx="40" cy="16" r="6" fill="#febc2e"/>
+  <circle cx="60" cy="16" r="6" fill="#28c840"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#c9d1d9">
+  <text x="16" y="62"><tspan fill="#d2a8ff" font-weight="bold">━━ Run started 12/27/2026, 10:00:00 AM ━━</tspan></text>
+  <text x="16" y="81"><tspan opacity="0.55">· Sandcastle Run</tspan></text>
+  <text x="16" y="100"><tspan opacity="0.55">  Agent: make-check-pass</tspan></text>
+  <text x="16" y="119"><tspan opacity="0.55">  Sandbox: seatbelt</tspan></text>
+  <text x="16" y="138"><tspan opacity="0.55">  Max iterations: 1</tspan></text>
+  <text x="16" y="157"><tspan opacity="0.55">  Branch: main</tspan></text>
+  <text x="16" y="176"><tspan fill="#56d4dd" font-weight="bold">▸ Iteration 1 of 1</tspan></text>
+  <text x="16" y="195"><tspan opacity="0.55">· Agent started</tspan></text>
+  <text x="16" y="214"></text>
+  <text x="16" y="233"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">ls -la</tspan></text>
+  <text x="16" y="252"><tspan fill="#d29922">Read</tspan> <tspan opacity="0.55">notes.txt</tspan></text>
+  <text x="16" y="271"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">cat check.sh; echo ---; sh check.sh; echo "exit=$?"; echo ---; git status --short; git…</tspan></text>
+  <text x="16" y="290">  <tspan fill="#ff7b72">✘ refused</tspan> <tspan opacity="0.55">This Bash command contains multiple operations. The following part requires app…</tspan></text>
+  <text x="16" y="309"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">cat check.sh</tspan></text>
+  <text x="16" y="328"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">sh check.sh</tspan></text>
+  <text x="16" y="347">  <tspan fill="#ff7b72">✘ exit 1</tspan> <tspan opacity="0.55">ok.txt is missing or does not say ready</tspan></text>
+  <text x="16" y="366"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">git status --short &amp;&amp; git branch --show-current &amp;&amp; cat .gitignore</tspan></text>
+  <text x="16" y="385"><tspan opacity="0.55">⋮</tspan></text>
+  <text x="16" y="404">Git branch commands need approval here, so I can't create the branch the rules call for. I'l</text>
+  <text x="16" y="423">l write the file and run the check, then stop before committing.</text>
+  <text x="16" y="442"></text>
+  <text x="16" y="461"><tspan fill="#d29922">Write</tspan> <tspan opacity="0.55">ok.txt</tspan></text>
+  <text x="16" y="480"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">sh check.sh</tspan></text>
+  <text x="16" y="499"><tspan opacity="0.55">⋮</tspan></text>
+  <text x="16" y="518"><tspan opacity="0.55">· 11 tool calls, </tspan><tspan fill="#ff7b72">5 failed</tspan><tspan opacity="0.55"> · 21s · 620k tokens in, 3.4k out · $0.03</tspan></text>
+  <text x="16" y="537"><tspan opacity="0.55">· Agent stopped</tspan></text>
+  <text x="16" y="556"><tspan opacity="0.55">· Run complete: agent finished after 1 iteration(s).</tspan></text>
+  </g>
+</svg>

@@ -39,7 +39,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "example": "node --experimental-strip-types --no-warnings scripts/render-example.ts test/fixtures/issue-50.log docs/example.svg 2-31,97-102,126-133",
+    "example": "node --experimental-strip-types --no-warnings scripts/render-example.ts test/fixtures/issue-50.log docs/example.svg 2-31,97-102,126-133 && node --experimental-strip-types --no-warnings scripts/render-example.ts test/fixtures/claude-session.log docs/results.svg 2-18,29-32,44-46",
     "prepublishOnly": "npm run build",
     "test": "vitest run",
     "test:package": "node scripts/smoke-test-package.mjs",

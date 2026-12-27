@@ -1,6 +1,6 @@
 // The formatter, fed events directly. Styles show as tags.
 import { describe, expect, test } from 'vitest';
-import { commitSubject } from '../src/format.ts';
+import { commitSubject, formatDuration, formatTokens } from '../src/format.ts';
 import { formatEvents, formatLog } from './helpers.ts';
 
 describe('tool calls', () => {
@@ -23,6 +23,18 @@ describe('tool calls', () => {
     const arguments_ =
       'git commit -m "$(cat <<\'EOF\'\nfix: stop at the delimiter\n\nBody.\nEOF\n)"';
     expect(commitSubject(arguments_)).toBe('fix: stop at the delimiter');
+  });
+
+  test('a commit with git options before the subcommand still shows its subject', () => {
+    expect(commitSubject("git -c commit.gpgsign=false commit -m 'Make the check pass'")).toBe(
+      'Make the check pass'
+    );
+  });
+
+  test('a Codex command shows without the shell around it', () => {
+    expect(
+      formatEvents([{ kind: 'toolCall', name: 'Bash', args: "/bin/zsh -lc 'sh check.sh'" }])
+    ).toEqual(['<yellow>Bash</> <dim>sh check.sh</>']);
   });
 
   test('a call that makes no commit shows no subject', () => {
@@ -125,5 +137,87 @@ describe('the time gutter', () => {
       clock: () => at,
     });
     expect((line ?? '').replaceAll(/<[^>]*>/g, '')).toHaveLength(80);
+  });
+});
+
+describe('tool results', () => {
+  const call = { kind: 'toolCall', name: 'Bash', args: 'sh check.sh' } as const;
+  const failed = {
+    kind: 'toolResult',
+    name: 'Bash',
+    target: 'sh check.sh',
+    isOk: false,
+    exitCode: 1,
+    output: 'ok.txt is missing\nsecond line',
+  } as const;
+
+  test('a successful call adds nothing', () => {
+    expect(
+      formatEvents([call, { kind: 'toolResult', name: 'Bash', target: 'sh check.sh', isOk: true }])
+    ).toEqual(['<yellow>Bash</> <dim>sh check.sh</>']);
+  });
+
+  test('a failure right after its call gives the exit code and its output', () => {
+    expect(formatEvents([call, failed])).toEqual([
+      '<yellow>Bash</> <dim>sh check.sh</>',
+      '  <red>✘ exit 1</> <dim>ok.txt is missing</>',
+      '    <dim>second line</>',
+    ]);
+  });
+
+  test('a failure after other output names the call it belongs to', () => {
+    const out = formatEvents([call, { kind: 'text', text: 'Waiting.' }, failed]);
+    expect(out.slice(-4)).toEqual([
+      '',
+      '  <red>✘ exit 1</> <yellow>Bash</> <dim>sh check.sh</>',
+      '    <dim>ok.txt is missing</>',
+      '    <dim>second line</>',
+    ]);
+  });
+
+  test('a refused call says so', () => {
+    const refused = { ...failed, exitCode: undefined, isRefused: true, output: 'Needs approval' };
+    expect(formatEvents([call, refused])[1]).toBe('  <red>✘ refused</> <dim>Needs approval</>');
+  });
+});
+
+describe('session totals', () => {
+  test('a session prints its calls, failures, time, tokens and cost on one line', () => {
+    expect(
+      formatEvents([
+        {
+          kind: 'session',
+          calls: 11,
+          failed: 5,
+          durationMs: 21_080,
+          inputTokens: 619_925,
+          outputTokens: 3411,
+          costUsd: 0.0258,
+        },
+      ])
+    ).toEqual([
+      '<dim>· 11 tool calls, </><red>5 failed</><dim> · 21s · 620k tokens in, 3.4k out · $0.03</>',
+    ]);
+  });
+
+  test('a session with no failures and no cost leaves both out', () => {
+    expect(formatEvents([{ kind: 'session', calls: 1, failed: 0 }])).toEqual([
+      '<dim>· 1 tool call</><dim></>',
+    ]);
+  });
+
+  test('durations and token counts read the way a person would say them', () => {
+    expect([850, 21_080, 192_000, 180_000].map((ms) => formatDuration(ms))).toEqual([
+      '850ms',
+      '21s',
+      '3m 12s',
+      '3m',
+    ]);
+    expect([950, 3411, 619_925, 1_250_000].map((count) => formatTokens(count))).toEqual([
+      '950',
+      '3.4k',
+      '620k',
+      '1.3M',
+    ]);
   });
 });
