@@ -8,6 +8,26 @@ npx castlewatch
 
 Run it from the root of any repository that uses Sandcastle. It follows the newest log in `.sandcastle/logs/` and switches when a newer run starts. Each tool call takes one dim line, Sandcastle's own steps are dimmed, and the agent's notes print as plain text with their Markdown bold, code and bullets styled. The completion signal and a review's verdict get colored markers, and while castlewatch follows a file, a time gutter shows when each new block started.
 
+This is castlewatch printing a real run, in which an agent implemented an issue and committed it. The `⋮` marks show where the picture skips part of the run.
+
+![castlewatch printing a Sandcastle run: the run header, Sandcastle's dimmed steps, one line per tool call, the agent's notes, a commit subject and the completion marker](docs/example.svg)
+
+The same run's log looks like this. Each tool call prints in full, a shell heredoc prints every line of its script, and one note from the agent runs straight into the next:
+
+```text
+Agent started
+Bash(ls src/adapters test test/* openspec/changes/move-review-skills-into-ptal openspec/changes/move-review-skills-into-ptal/specs/*; grep -n host schema/*.json | head; cat openspec/changes/move-review-skills-into-ptal/tasks.md; git diff --stat)
+Bash(cat src/adapters/host.ts src/adapters/github.ts test/host-contract.ts test/host-contract-github.test.ts; wc -l test/github-recorded.ts test/github-adapter.test.ts; ls test/fixtures/github)
+[...]
+Bash(mkdir -p test/fixtures/gitlab && python3 - <<'EOF'
+import json
+[66 more lines of Python]
+EOF
+ls test/fixtures/gitlab)
+Bash(echo $TMPDIR; mkdir -p "$TMPDIR/gl-gen")
+I'll write the fixture JSON directly instead.Now the fake `glab` and the GitLab contract test.
+```
+
 ## Exact output with one line of setup
 
 castlewatch works with no setup, because every Sandcastle repository already has its run logs. A plain log does not mark where a tool call ends, though, and the agent's messages arrive in it as chunks with no line break between them, so castlewatch has to infer both. It counts parentheses, skipping quoted text and heredoc bodies in shell commands, and it splits text where one sentence ends and a capital letter starts the next. On the logs it was tested against, that finds every tool call, but it is a guess.
@@ -56,7 +76,7 @@ npm run typecheck
 npm run format:check
 ```
 
-`npm run test:all` also builds the package and smoke-tests the packed tarball.
+`npm run test:all` also builds the package and smoke-tests the packed tarball. After a change to the output, `npm run example` redraws the picture in this README from the same run log.
 
 ## License
 

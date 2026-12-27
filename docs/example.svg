@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="774" height="976" viewBox="0 0 774 976">
+  <rect width="774" height="976" rx="8" fill="#0d1117"/>
+  <circle cx="20" cy="16" r="6" fill="#ff5f57"/>
+  <circle cx="40" cy="16" r="6" fill="#febc2e"/>
+  <circle cx="60" cy="16" r="6" fill="#28c840"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#c9d1d9">
+  <text x="16" y="62"><tspan fill="#d2a8ff" font-weight="bold">━━ Run started 12/26/2026, 9:02:37 AM ━━</tspan></text>
+  <text x="16" y="81"><tspan opacity="0.55">· Sandcastle Run</tspan></text>
+  <text x="16" y="100"><tspan opacity="0.55">  Agent: issue-50</tspan></text>
+  <text x="16" y="119"><tspan opacity="0.55">  Sandbox: seatbelt</tspan></text>
+  <text x="16" y="138"><tspan opacity="0.55">  Max iterations: 3</tspan></text>
+  <text x="16" y="157"><tspan opacity="0.55">  Branch: issue-50</tspan></text>
+  <text x="16" y="176"><tspan fill="#56d4dd" font-weight="bold">▸ Iteration 1 of 3</tspan></text>
+  <text x="16" y="195"><tspan opacity="0.55">· Setting up sandbox</tspan></text>
+  <text x="16" y="214"><tspan opacity="0.55">  npm install</tspan></text>
+  <text x="16" y="233"><tspan opacity="0.55">· Setting up sandbox done (5.7s)</tspan></text>
+  <text x="16" y="252"><tspan opacity="0.55">· Expanding shell expressions</tspan></text>
+  <text x="16" y="271"><tspan opacity="0.55">  git log --oneline -10 → ~160 tokens</tspan></text>
+  <text x="16" y="290"><tspan opacity="0.55">· Expanding shell expressions done (0.1s)</tspan></text>
+  <text x="16" y="309"><tspan opacity="0.55">· Agent started</tspan></text>
+  <text x="16" y="328"></text>
+  <text x="16" y="347"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">ls src/adapters test test/* openspec/changes/move-review-skills-into-ptal openspec/cha…</tspan></text>
+  <text x="16" y="366"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">cat src/adapters/host.ts src/adapters/github.ts test/host-contract.ts test/host-contra…</tspan></text>
+  <text x="16" y="385"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">cat openspec/changes/move-review-skills-into-ptal/specs/host-adapters/spec.md; grep -n…</tspan></text>
+  <text x="16" y="404"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">cat test/github-recorded.ts | head -150; ls test/fixtures/github; grep -rn "githubAdap…</tspan></text>
+  <text x="16" y="423"></text>
+  <text x="16" y="442">Prerequisites are in place (<tspan fill="#56d4dd">src/adapters/host.ts</tspan> and the policy <tspan fill="#56d4dd">host</tspan> field exist). Now readi</text>
+  <text x="16" y="461">ng the host selection code and the eligibility core before writing the GitLab adapter.</text>
+  <text x="16" y="480"></text>
+  <text x="16" y="499"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">sed -n 140,340p src/cli/host.ts; sed -n 630,670p src/cli/run.ts; grep -n "githubAdapte…</tspan></text>
+  <text x="16" y="518"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">grep -n "interface\|export type" -A12 src/core/decide/eligibility.ts | head -150; cat …</tspan></text>
+  <text x="16" y="537"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">grep -n "conclusion\|status ===\|\.status\b\|HOST_COMMITTER\|required\b" src/core/deci…</tspan></text>
+  <text x="16" y="556"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">sed -n 440,500p src/core/decide/eligibility.ts; sed -n 210,235p src/core/decide/eligib…</tspan></text>
+  <text x="16" y="575"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">grep -rn "Only GitHub\|no adapter\|has an adapter\|GitLab" docs README.md | head; sed …</tspan></text>
+  <text x="16" y="594"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">sed -n 960,990p src/cli/run.ts; grep -n "pull/\|factsSource\|'github'" src/cli/*.ts sr…</tspan></text>
+  <text x="16" y="613"></text>
+  <text x="16" y="632">I've mapped the GitHub adapter and the contract suite. Now writing <tspan fill="#56d4dd">src/adapters/gitlab.ts</tspan>, s</text>
+  <text x="16" y="651">tarting by sharing the review-draft check between the two adapters.</text>
+  <text x="16" y="670"><tspan opacity="0.55">⋮</tspan></text>
+  <text x="16" y="689"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">git add src/adapters/gitlab.ts src/adapters/host.ts src/adapters/github.ts…</tspan><tspan opacity="0.55"> (+23 lines)</tspan></text>
+  <text x="16" y="708"></text>
+  <text x="16" y="727">Heredocs aren't allowed in this sandbox, so I'll use <tspan fill="#56d4dd">-m</tspan> arguments.</text>
+  <text x="16" y="746"></text>
+  <text x="16" y="765"><tspan fill="#d29922">Bash</tspan> <tspan opacity="0.55">git reset -q src/cli src/core test/eligibility.test.ts test/host-select.test.ts docs/e…</tspan></text>
+  <text x="16" y="784">  <tspan fill="#3fb950">commit</tspan> Add the GitLab host adapter through glab api</text>
+  <text x="16" y="803"><tspan opacity="0.55">⋮</tspan></text>
+  <text x="16" y="822"><tspan fill="#3fb950" font-weight="bold">✔ Complete</tspan></text>
+  <text x="16" y="841"><tspan opacity="0.55">· Agent stopped</tspan></text>
+  <text x="16" y="860"><tspan opacity="0.55">· Capturing session</tspan></text>
+  <text x="16" y="879"><tspan opacity="0.55">· Collecting commits</tspan></text>
+  <text x="16" y="898"><tspan opacity="0.55">· Collecting commits done (0.0s)</tspan></text>
+  <text x="16" y="917"><tspan opacity="0.55">· Agent signaled completion after 1 iteration(s).</tspan></text>
+  <text x="16" y="936"><tspan opacity="0.55">· Run complete: agent finished after 1 iteration(s).</tspan></text>
+  <text x="16" y="955"><tspan opacity="0.55">· Context window: 159k</tspan></text>
+  </g>
+</svg>
