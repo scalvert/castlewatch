@@ -1,0 +1,106 @@
+
+--- Run started: 2026-12-26T19:05:21.271Z ---
+Sandcastle Run
+  Agent: review-pr-74
+  Sandbox: seatbelt
+  Max iterations: 1
+  Branch: issue-68
+Iteration 1/1
+Setting up sandbox
+  npm install
+Setting up sandbox done (12.0s)
+Expanding shell expressions
+  cat .sandcastle/craft.md → ~559 tokens
+Expanding shell expressions done (0.1s)
+Agent started
+Bash(git log origin/main..HEAD --oneline; git diff origin/main...HEAD --stat)
+Bash(git diff origin/main...HEAD -- .sandcastle package.json openspec AGENTS.md)
+Bash(ls .github/workflows; grep -n "exit\|process.exitCode\|--watch\|function gh\b\|function gh(" .sandcastle/factory.ts | head -40; grep -n "it(\|test(" test/factory-service.test.ts)
+Bash(sed -n 40,100p .sandcastle/factory.ts; grep -n "pass()\|await pass\|main()" .sandcastle/factory.ts; tail -40 .sandcastle/factory.ts; sed -n 224,300p test/factory-service.test.ts; cat .github/workflows/ci.yml | head -30)
+Reviewing PR #74's diff now; next I'll run the test, lint, typecheck and format checks.
+Bash((npm test 2>&1 | tail -8); (npm run typecheck 2>&1 | tail -3); (npm run lint 2>&1 | tail -5); (npm run format:check 2>&1 | tail -5))
+Bash(npm test 2>&1 | tail -8)
+Bash(npm run typecheck 2>&1 | tail -3)
+Bash(npm run lint 2>&1 | tail -5)
+Bash(npm run format:check 2>&1 | tail -5)
+I'm requesting changes on PR #74 because of one bug in the fallback logic. Tests (320 passed), typecheck, lint and format:check all pass.
+
+**What holds up**
+- **2.1:** install and uninstall clone the repository, write a plist with `KeepAlive` that logs to `~/Library/Logs/ptal-factory.log`, and load or stop it through `launchctl`. Both check their preconditions: macOS only, the clone's origin must match, and uninstall fails if the service isn't installed.
+- **2.2:** the supervisor starts a pass at most once a minute. `waitForChecks` reads the checks' current state after each event, so a repeated event changes nothing.
+- **2.3:** `caffeinate -i -w <pid>` wraps each issue's work and is released between issues.
+- **2.4:** the new version is recorded as on trial, and the service rolls back and alerts when its first pass exits non-zero.
+
+**Finding**
+
+1. `.sandcastle/service.ts:549-552` and `:617`: after a rollback, the service moves back to the broken factory as soon as main gets any new commit.
+   - **What happens:** `shouldUpdate` skips only the exact bad commit (`latest === bad`). The changed files come from `git diff current..latest`, and `current` is the last good version. So any later commit C on main shows the bad commit's `.sandcastle/` changes, even when C only touches docs or `src/`. The service then checks out C, runs the broken factory again, rolls back and sends another alert.
+   - **Why it matters:** the last good factory merges pull requests while it runs, and each merge is a new commit on main. That makes this a repeating cycle of failed first passes and alerts.
+   - **What it contradicts:** the alert text (`:602`, "stays there until main changes .sandcastle/ again") and the PR's own addition to `design.md` ("does not move to it again, so it waits for the next change to `.sandcastle/` on main").
+   - **Fix:** when a bad commit is recorded, move only if `.sandcastle/` differs between `bad` and `latest`. Either run `git diff --name-only bad latest -- .sandcastle/` or compare the `latest:.sandcastle` and `bad:.sandcastle` tree hashes. Add a `supervisePass` test that fails without the fix: roll back from B, then main moves to C with only `src/` changes since B, and the service stays on the last good version with no second alert.
+
+<verdict>CHANGES</verdict>
+Agent stopped
+Capturing session
+Collecting commits
+Collecting commits done (0.1s)
+Agent signaled completion after 1 iteration(s).
+Run complete: agent finished after 1 iteration(s).
+Context window: 50k
+
+--- Run started: 2026-12-26T19:08:59.773Z ---
+Sandcastle Run
+  Agent: review-pr-74
+  Sandbox: seatbelt
+  Max iterations: 1
+  Branch: issue-68
+Iteration 1/1
+Setting up sandbox
+  npm install
+Setting up sandbox done (1.6s)
+Expanding shell expressions
+  cat .sandcastle/craft.md → ~559 tokens
+Expanding shell expressions done (0.1s)
+Agent started
+Bash(git log --oneline origin/main..HEAD; git diff --stat origin/main...HEAD)
+Bash(git diff origin/main...HEAD -- .sandcastle package.json AGENTS.md openspec)
+Bash(grep -n "process.exit\|exitCode\|watch\|throw " .sandcastle/factory.ts | head -40; grep -n '"type"' package.json; cat tsconfig.json; ls vitest.config.* 2>/dev/null && cat vitest.config.*; grep -n "sandcastle" eslint.config.* .prettierignore 2>/dev/null)
+Reviewing the diff now; checking how the factory uses git in its working directory, then running the tests.
+Bash(grep -n 'git(\[' .sandcastle/factory.ts .sandcastle/main.ts | head -30; ls test/ | grep -i factory; head -40 test/factory-service.test.ts)
+Bash(npx vitest run test/factory-service.test.ts 2>&1 | tail -15; npm run typecheck 2>&1 | tail -5; npm run lint 2>&1 | tail -5; npm run format:check 2>&1 | tail -3)
+Bash(npm test 2>&1 | tail -15)
+Bash(npm run typecheck 2>&1 | tail -5)
+Bash(npm run lint 2>&1 | tail -5)
+Bash(npm run format:check 2>&1 | tail -3)
+Bash(ls openspec/changes/autonomous-factory/specs/*; grep -n -i -A6 "last good\|caffeinate\|every minute\|event listen\|LaunchAgent" openspec/changes/autonomous-factory/specs/*/spec.md | head -80)
+Bash(grep -n "^test(" test/factory-service.test.ts)
+I found nothing that should stop the merge, so I'm approving.
+
+**Checks:** `npm test` passed (321 tests in 21 files). `npm run typecheck`, `npm run lint` and `npm run format:check` also passed.
+
+**Preconditions:** `.sandcastle/craft.md` exists and the issue is labeled `factory`, so the PR may change `.sandcastle/`.
+
+**Tasks:**
+- **2.1:** `install.ts` and `service.ts` make the factory's own clone and run `npm ci` in it. They write a plist with `KeepAlive` and `RunAtLoad` that logs to `~/Library/Logs/ptal-factory.log`, then load it with `launchctl bootstrap`. Uninstall stops the service and removes the plist. Both check their preconditions and fail with a reason: macOS only, the clone must come from the same origin, and uninstall needs something installed.
+- **2.2:** The supervisor starts a pass at most once a minute. `waitForChecks` reads the current checks after each `gh event listen` line, or after 45 seconds without one, so a merge follows the last passing check within a minute. A repeated event with the same failure does not trigger a second rerun, and a test proves it.
+- **2.3:** `keepAwake` runs `caffeinate -i -w <pid>` only around each issue's `build()`, so nothing holds the Mac awake between issues or passes.
+- **2.4:** `supervisePass` records the last good commit and uses a trial file to roll back when a new version's first pass fails. It then alerts the owner, records the failed commit, and waits until main changes `.sandcastle/` again. It reinstalls dependencies when the lockfile differs, and the supervisor restarts itself when its own files changed. The test "a factory commit that throws at startup leads to a run on the last good version and an alert" covers the issue's check.
+- All four boxes are ticked in `tasks.md`, and `design.md` is updated to describe the supervisor.
+
+**Rules:** The package's code gains no way to merge, nothing is released, and every test uses a temporary home directory.
+
+**One thing to watch:** a run of `factory.ts` without `--watch` exits non-zero on any GitHub error. So a network drop during a new version's first pass would mark that version as bad and send the service back to the last good one. That matches the spec's wording ("exits during its first pass"), and the alert tells the owner, so it doesn't block the merge.
+
+**Still unverified:** the sandbox can't run `launchctl`, `caffeinate` or `pmset`, so these checks need the owner on the Mac after `npm run factory:install`:
+- Kill the factory process and confirm launchd starts a new one.
+- Confirm `pmset -g assertions` shows the assertion during an issue's work and not between passes.
+- Confirm uninstall stops the service and removes the plist.
+
+<verdict>APPROVE</verdict>
+Agent stopped
+Capturing session
+Collecting commits
+Collecting commits done (0.0s)
+Agent signaled completion after 1 iteration(s).
+Run complete: agent finished after 1 iteration(s).
+Context window: 55k

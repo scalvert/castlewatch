@@ -1,0 +1,74 @@
+{
+  "name": "castlewatch",
+  "version": "0.0.0",
+  "description": "Follow a Sandcastle run in your terminal: phases, tool calls and the agent's notes, in a readable colored stream.",
+  "keywords": [
+    "sandcastle",
+    "ai-agents",
+    "logs",
+    "cli",
+    "tail"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scalvert/castlewatch.git"
+  },
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sandcastle": {
+      "types": "./dist/sandcastle.d.ts",
+      "import": "./dist/sandcastle.js"
+    }
+  },
+  "bin": {
+    "castlewatch": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "example": "node --experimental-strip-types --no-warnings scripts/render-example.ts test/fixtures/issue-50.log docs/example.svg 2-31,97-102,126-133",
+    "prepublishOnly": "npm run build",
+    "test": "vitest run",
+    "test:package": "node scripts/smoke-test-package.mjs",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:all": "npm run lint && npm run typecheck && npm run build && npm test && npm run test:package"
+  },
+  "devDependencies": {
+    "@ai-hero/sandcastle": "^0.20.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "bintastic": "^4.2.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsdoc": "^64.5.4",
+    "eslint-plugin-unicorn": "^73.0.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "commander": "^12.1.0"
+  }
+}

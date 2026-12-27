@@ -1,0 +1,5 @@
+dist/
+coverage/
+CHANGELOG.md
+# Real Sandcastle output, kept byte for byte.
+test/fixtures/
