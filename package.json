@@ -40,7 +40,7 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "example": "node --experimental-strip-types --no-warnings scripts/render-example.ts test/fixtures/issue-50.log docs/example.svg 2-31,97-102,126-133 && node --experimental-strip-types --no-warnings scripts/render-example.ts test/fixtures/claude-session.log docs/results.svg 2-18,29-32,44-46",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "npm run build && npm run lint && npm run typecheck && npm test",
     "test": "vitest run",
     "test:package": "node scripts/smoke-test-package.mjs",
     "test:watch": "vitest",
@@ -54,6 +54,7 @@
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.20.0",
     "@eslint/js": "^10.0.1",
+    "@release-it-plugins/lerna-changelog": "^9.0.0",
     "@types/node": "^22.20.8",
     "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.77.0",
@@ -64,11 +65,15 @@
     "eslint-plugin-unicorn": "^73.0.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
+    "release-it": "^20.2.1",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "commander": "^12.1.0"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
   }
 }
